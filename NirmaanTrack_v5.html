@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1B2A4A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NirmaanTrack">
+<meta name="description" content="Har Site Ka Pura Control — Construction Management App for Indian Contractors">
+<title>NirmaanTrack – Har Site Ka Pura Control</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42'><rect width='42' height='42' rx='9' fill='%231B2A4A'/><text y='32' font-size='28' x='5'>🏗️</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800;900&family=Hind:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+/* ========== RESET ========== */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --o:#E8510A;--ol:#FF6B20;--o-light:#FFF3EE;
+  --b:#1B2A4A;--bl:#243b6e;--b-light:#EFF3FA;
+  --g:#6B7280;--c:#9CA3AF;--l:#F0F2F5;
+  --gr:#22C55E;--gr-light:#D1FAE5;
+  --re:#EF4444;--re-light:#FEE2E2;
+  --y:#F59E0B;--y-light:#FEF3C7;
+  --cs:0 2px 16px rgba(27,42,74,.10);
+  --cs-md:0 4px 24px rgba(27,42,74,.14);
+  --os:0 4px 18px rgba(232,81,10,.35);
+  --os-sm:0 2px 10px rgba(232,81,10,.25);
+  --border:#E5E7EB;
+  --radius:15px;
+  --radius-sm:11px;
+  --radius-lg:20px;
+}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Hind',sans-serif;background:var(--l);color:var(--b);
+  min-height:100vh;max-width:480px;margin:0 auto;overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ========== SCREEN SYSTEM ========== */
+.screen{display:none;min-height:100vh}
+.screen.active{display:flex;flex-direction:column}
+
+/* ========== LOADER ========== */
+#loader{
+  position:fixed;inset:0;background:rgba(255,255,255,.97);
+  z-index:9999;display:none;align-items:center;justify-content:center;
+  flex-direction:column;gap:16px;
+}
+#loader.show{display:flex;animation:fadeIn .2s ease}
+.spin{width:44px;height:44px;border:4px solid var(--l);border-top-color:var(--o);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader-msg{font-family:'Baloo 2',sans-serif;font-weight:700;color:var(--b);font-size:15px;opacity:.8}
+.loader-brand{font-family:'Baloo 2',sans-serif;font-size:22px;font-weight:900;margin-top:4px}
+.loader-brand span{color:var(--o)}
+
+/* ========== TOAST ========== */
+#toast{
+  position:fixed;bottom:82px;left:50%;transform:translateX(-50%) translateY(10px);
+  background:var(--b);color:#fff;padding:12px 20px;border-radius:30px;
+  font-size:13px;font-weight:600;z-index:9998;opacity:0;pointer-events:none;
+  transition:opacity .25s,transform .25s;white-space:nowrap;
+  box-shadow:0 4px 20px rgba(27,42,74,.25);
+  display:flex;align-items:center;gap:8px;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ========== ANIMATIONS ========== */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes shimmer{0%{background-position:-200px 0}100%{background-position:calc(200px + 100%) 0}}
+@keyframes countUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ========== AUTH SCREEN ========== */
+#screen-auth{
+  background:linear-gradient(150deg,#0a1628 0%,var(--b) 45%,var(--bl) 100%);
+  align-items:center;justify-content:center;padding:24px 16px 48px;
+  overflow-y:auto;gap:0;position:relative;
+}
+#screen-auth::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at 20% 20%,rgba(232,81,10,.15) 0%,transparent 50%),
+             radial-gradient(circle at 80% 80%,rgba(36,59,110,.4) 0%,transparent 50%);
+  pointer-events:none;
+}
+.auth-logo{text-align:center;margin-bottom:28px;position:relative;z-index:1;animation:fadeUp .5s ease}
+.auth-icon-wrap{position:relative;display:inline-block}
+.auth-icon{
+  width:76px;height:76px;background:linear-gradient(135deg,var(--o),var(--ol));
+  border-radius:22px;display:flex;align-items:center;justify-content:center;
+  font-size:40px;margin:0 auto 16px;box-shadow:var(--os),0 0 0 8px rgba(232,81,10,.15);
+}
+.auth-title{font-family:'Baloo 2',sans-serif;font-size:32px;font-weight:900;color:#fff;line-height:1;letter-spacing:-.5px}
+.auth-title span{color:var(--o)}
+.auth-subtitle{color:rgba(255,255,255,.55);font-size:13px;margin-top:6px;letter-spacing:.3px}
+.auth-card{
+  background:#fff;border-radius:24px;padding:24px;width:100%;max-width:380px;
+  box-shadow:0 32px 80px rgba(0,0,0,.4);position:relative;z-index:1;
+  animation:fadeUp .5s ease .1s both;
+}
+.atabs{display:flex;background:var(--l);border-radius:12px;padding:3px;margin-bottom:22px;gap:3px}
+.atab{
+  flex:1;padding:10px;border:none;border-radius:10px;font-size:13px;font-weight:700;
+  cursor:pointer;background:transparent;color:var(--g);transition:all .25s;font-family:'Hind',sans-serif;
+}
+.atab.active{background:#fff;color:var(--b);box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.afield{margin-bottom:14px}
+.afield label{display:block;font-size:11px;font-weight:700;color:var(--g);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+.afield input{
+  width:100%;padding:13px 15px;border:1.5px solid var(--border);border-radius:12px;
+  font-size:14px;outline:none;font-family:'Hind',sans-serif;background:#FAFAFA;
+  color:var(--b);transition:border-color .2s,box-shadow .2s,background .2s;
+}
+.afield input:focus{border-color:var(--o);background:#fff;box-shadow:0 0 0 3px rgba(232,81,10,.12)}
+.auth-submit{
+  width:100%;padding:15px;background:linear-gradient(135deg,var(--o),var(--ol));
+  color:#fff;border:none;border-radius:13px;font-size:15px;font-weight:800;
+  cursor:pointer;font-family:'Baloo 2',sans-serif;box-shadow:var(--os);
+  margin-top:6px;display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:transform .15s,opacity .2s,box-shadow .2s;position:relative;overflow:hidden;
+}
+.auth-submit:hover{opacity:.93;box-shadow:0 6px 24px rgba(232,81,10,.45)}
+.auth-submit:active{transform:scale(.97)}
+.auth-submit:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.auth-err{
+  background:var(--re-light);border:1.5px solid #FECACA;color:#991B1B;
+  padding:10px 14px;border-radius:11px;font-size:13px;font-weight:600;
+  margin-bottom:14px;display:none;animation:fadeUp .2s ease;
+}
+.auth-err.show{display:block}
+.auth-div{text-align:center;color:var(--c);font-size:12px;margin:16px 0;position:relative}
+.auth-div::before,.auth-div::after{content:'';position:absolute;top:50%;width:42%;height:1px;background:var(--border)}
+.auth-div::before{left:0}.auth-div::after{right:0}
+.gbtn{
+  width:100%;padding:13px;border:1.5px solid var(--border);border-radius:12px;
+  background:#fff;font-size:14px;font-weight:600;cursor:pointer;
+  font-family:'Hind',sans-serif;display:flex;align-items:center;justify-content:center;
+  gap:10px;transition:all .2s;color:var(--b);
+}
+.gbtn:hover{border-color:var(--o);background:var(--o-light)}
+.trust{display:flex;justify-content:center;gap:16px;margin-top:22px;position:relative;z-index:1;animation:fadeUp .5s ease .2s both}
+.trust span{font-size:11px;color:rgba(255,255,255,.4);display:flex;align-items:center;gap:4px}
+
+/* ========== PLAN SCREEN ========== */
+#screen-plan{
+  background:linear-gradient(150deg,#0a1628,var(--b),var(--bl));
+  align-items:center;padding:32px 16px 48px;overflow-y:auto;
+  position:relative;
+}
+#screen-plan::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 0%,rgba(232,81,10,.12) 0%,transparent 60%);
+  pointer-events:none;
+}
+.ps-head{text-align:center;margin-bottom:24px;position:relative;z-index:1}
+.ps-emoji{font-size:52px;margin-bottom:12px;display:block;animation:pulse 2s ease infinite}
+.ps-title{font-family:'Baloo 2',sans-serif;font-size:24px;font-weight:900;color:#fff;line-height:1.2}
+.ps-sub{color:rgba(255,255,255,.55);font-size:13px;margin-top:8px}
+.ps-card{
+  background:#fff;border-radius:20px;padding:20px;margin-bottom:12px;
+  cursor:pointer;border:2.5px solid transparent;transition:all .25s;
+  width:100%;max-width:380px;position:relative;z-index:1;
+  animation:fadeUp .4s ease both;
+}
+.ps-card:nth-child(2){animation-delay:.05s}
+.ps-card:nth-child(3){animation-delay:.1s}
+.ps-card:nth-child(4){animation-delay:.15s}
+.ps-card:hover{transform:translateY(-2px);box-shadow:var(--cs-md)}
+.ps-card.hot{border-color:var(--o);background:var(--o-light)}
+.ps-hot{background:var(--o);color:#fff;font-size:10px;font-weight:700;padding:3px 11px;border-radius:20px;display:inline-block;margin-bottom:10px;letter-spacing:.3px}
+.ps-name{font-family:'Baloo 2',sans-serif;font-size:20px;font-weight:800}
+.ps-price{font-family:'Baloo 2',sans-serif;font-size:30px;font-weight:900;color:var(--o);margin:6px 0}
+.ps-price span{font-size:13px;color:var(--g);font-weight:400;font-family:'Hind',sans-serif}
+.ps-feat{font-size:12px;color:var(--g);margin:4px 0;display:flex;align-items:center;gap:6px}
+.ps-feat::before{content:"✓";color:var(--gr);font-weight:800;font-size:13px}
+.trial-link{
+  width:100%;max-width:380px;padding:15px;
+  background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.2);
+  color:#fff;border-radius:14px;font-size:14px;font-weight:700;cursor:pointer;
+  font-family:'Baloo 2',sans-serif;margin-top:8px;text-align:center;
+  transition:all .2s;position:relative;z-index:1;
+}
+.trial-link:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35)}
+
+/* ========== APP SCREEN ========== */
+#screen-app{flex-direction:column}
+
+/* TOPBAR */
+.topbar{
+  background:var(--b);padding:11px 16px;display:flex;align-items:center;
+  justify-content:space-between;position:sticky;top:0;z-index:100;
+  box-shadow:0 2px 20px rgba(0,0,0,.2);flex-shrink:0;
+}
+.logo-wrap{display:flex;align-items:center;gap:10px}
+.logo-svg{width:42px;height:42px;flex-shrink:0}
+.logo-text{line-height:1}
+.logo-brand{font-family:'Baloo 2',sans-serif;font-size:21px;line-height:1;letter-spacing:-.3px}
+.logo-brand .n{color:var(--o)}.logo-brand .t{color:#fff}
+.logo-tag{display:flex;align-items:center;gap:5px;margin-top:2px}
+.logo-tag-text{color:var(--c);font-size:10px}
+.plan-pill{background:rgba(232,81,10,.25);color:var(--ol);font-size:9px;font-weight:800;
+  padding:2px 7px;border-radius:10px;letter-spacing:.3px;text-transform:uppercase}
+.plan-pill.pro{background:rgba(34,197,94,.2);color:#4ade80}
+.plan-pill.premium{background:rgba(139,92,246,.2);color:#a78bfa}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.notif-btn{
+  background:rgba(255,255,255,.1);border:none;width:36px;height:36px;
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;color:#fff;font-size:16px;position:relative;transition:background .2s;
+}
+.notif-btn:hover{background:rgba(255,255,255,.18)}
+.n-dot{position:absolute;top:5px;right:5px;width:9px;height:9px;background:var(--o);
+  border-radius:50%;border:2px solid var(--b);animation:pulse 2s ease infinite}
+.user-av{
+  width:36px;height:36px;background:linear-gradient(135deg,var(--o),var(--ol));
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-weight:800;font-size:13px;cursor:pointer;font-family:'Baloo 2',sans-serif;
+  transition:transform .2s,box-shadow .2s;
+}
+.user-av:hover{transform:scale(1.06);box-shadow:var(--os-sm)}
+
+/* MAIN + PAGES */
+.main{padding:14px 14px 80px;flex:1;overflow-y:auto;overflow-x:hidden}
+.page{display:none}
+.page.active{display:block;animation:fadeUp .28s ease}
+
+/* BOTTOM NAV */
+.bnav{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:480px;background:#fff;display:flex;
+  border-top:1px solid #E9EAED;z-index:100;
+  box-shadow:0 -6px 24px rgba(27,42,74,.10);
+}
+.ni{
+  flex:1;padding:9px 4px 6px;border:none;background:none;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  transition:all .2s;
+}
+.ni .nic{font-size:20px;line-height:1;transition:transform .2s}
+.ni .nil{font-size:9px;color:var(--g);font-weight:600;text-transform:uppercase;letter-spacing:.3px;transition:color .2s}
+.ni.active .nil{color:var(--o);font-weight:700}
+.ni.active .nic{transform:scale(1.1)}
+.ni-dot{width:5px;height:5px;background:var(--o);border-radius:50%;margin-top:2px;opacity:0;transition:opacity .2s}
+.ni.active .ni-dot{opacity:1}
+
+/* FAB */
+.fab{
+  position:fixed;bottom:70px;right:calc(50% - 228px);
+  width:54px;height:54px;background:linear-gradient(135deg,var(--o),var(--ol));
+  border-radius:50%;border:none;color:#fff;font-size:26px;
+  box-shadow:var(--os);cursor:pointer;z-index:99;
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .2s,box-shadow .2s;
+}
+.fab:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(232,81,10,.5)}
+.fab:active{transform:scale(.92)}
+@media(max-width:480px){.fab{right:16px}}
+
+/* ========== COMMON COMPONENTS ========== */
+.sh{display:flex;align-items:center;justify-content:space-between;margin:16px 0 10px}
+.st{font-family:'Baloo 2',sans-serif;font-size:16px;font-weight:800;color:var(--b)}
+.sa{color:var(--o);font-size:12px;font-weight:700;cursor:pointer;border:none;background:none;
+  padding:4px 8px;border-radius:8px;transition:background .2s}
+.sa:hover{background:var(--o-light)}
+.card{background:#fff;border-radius:var(--radius);padding:15px;box-shadow:var(--cs);margin-bottom:11px}
+.card-tap{cursor:pointer;transition:transform .18s,box-shadow .18s}
+.card-tap:hover{transform:translateY(-2px);box-shadow:var(--cs-md)}
+.card-tap:active{transform:scale(.98)}
+
+/* FILTERS */
+.filters{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.fc{
+  padding:7px 14px;border-radius:22px;background:#fff;border:1.5px solid var(--border);
+  font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;
+  transition:all .2s;font-family:'Hind',sans-serif;flex-shrink:0;
+}
+.fc.active{background:var(--o);border-color:var(--o);color:#fff;box-shadow:var(--os-sm)}
+.fc:hover:not(.active){border-color:var(--o);color:var(--o)}
+
+/* STATS */
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.sc{
+  background:#fff;border-radius:var(--radius);padding:15px;box-shadow:var(--cs);
+  position:relative;overflow:hidden;transition:transform .2s;
+}
+.sc:hover{transform:translateY(-1px)}
+.sc::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;background:var(--accent,var(--o))}
+.sc::after{content:'';position:absolute;top:-20px;right:-20px;width:80px;height:80px;
+  border-radius:50%;background:var(--accent,var(--o));opacity:.05}
+.si{font-size:26px;margin-bottom:8px;display:block}
+.sv{font-family:'Baloo 2',sans-serif;font-size:26px;font-weight:900;line-height:1;animation:countUp .4s ease}
+.sl{font-size:11px;color:var(--g);margin-top:4px;font-weight:500}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;margin-top:8px}
+.bg{background:var(--gr-light);color:#065F46}
+.br{background:var(--re-light);color:#991B1B}
+.by{background:var(--y-light);color:#92400E}
+
+/* PROGRESS BAR — renamed .pfg .pfy .pfr to avoid .fg modal conflict */
+.pb{height:7px;background:var(--l);border-radius:10px;overflow:hidden}
+.pf{height:100%;border-radius:10px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+.pfg{background:linear-gradient(90deg,#22C55E,#16A34A)}
+.pfy{background:linear-gradient(90deg,#F59E0B,#D97706)}
+.pfr{background:linear-gradient(90deg,#EF4444,#DC2626)}
+
+/* CHIPS */
+.chip{padding:4px 12px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap}
+.cg{background:var(--gr-light);color:#065F46}
+.cy{background:var(--y-light);color:#92400E}
+.cr{background:var(--re-light);color:#991B1B}
+
+/* BUTTONS */
+.btn-o{
+  width:100%;padding:14px;background:linear-gradient(135deg,var(--o),var(--ol));
+  color:#fff;border:none;border-radius:13px;font-size:15px;font-weight:700;
+  cursor:pointer;font-family:'Baloo 2',sans-serif;box-shadow:var(--os);
+  margin-top:8px;transition:opacity .2s,transform .15s,box-shadow .2s;
+}
+.btn-o:hover{opacity:.92;box-shadow:0 6px 24px rgba(232,81,10,.45)}
+.btn-o:active{transform:scale(.97)}
+.btn-n{
+  width:100%;padding:13px;background:#F3F4F6;color:var(--b);border:none;
+  border-radius:13px;font-size:14px;font-weight:600;cursor:pointer;
+  margin-top:8px;font-family:'Hind',sans-serif;transition:background .2s;
+}
+.btn-n:hover{background:#E9EAED}
+.btn-gr{
+  width:100%;padding:13px;background:linear-gradient(135deg,#22C55E,#16A34A);
+  color:#fff;border:none;border-radius:13px;font-size:14px;font-weight:700;
+  cursor:pointer;margin-top:8px;font-family:'Baloo 2',sans-serif;
+  box-shadow:0 4px 14px rgba(34,197,94,.3);
+}
+
+/* WORK STAGE CHIPS */
+.wcs{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.wc{
+  padding:5px 13px;border-radius:20px;border:1.5px solid var(--border);
+  font-size:11px;font-weight:600;cursor:pointer;background:#fff;transition:all .2s;
+  user-select:none;
+}
+.wc:hover{border-color:var(--o);color:var(--o)}
+.wc.done{background:var(--gr-light);border-color:var(--gr);color:#065F46}
+.wc.prog{background:var(--y-light);border-color:var(--y);color:#92400E;animation:pulse 3s ease infinite}
+
+/* ALERTS */
+.alert-box{border-radius:14px;padding:13px 15px;margin-bottom:10px;border:1.5px solid}
+.ao{background:var(--o-light);border-color:var(--o)}
+.ar{background:var(--re-light);border-color:var(--re)}
+.alert-title{font-weight:700;font-size:13px;font-family:'Baloo 2',sans-serif;margin-bottom:4px}
+.alert-desc{font-size:11px;color:var(--g);line-height:1.5}
+
+/* TRIAL BANNER */
+.trial-bar{
+  background:linear-gradient(120deg,var(--o),var(--ol));border-radius:16px;
+  padding:14px 16px;color:#fff;display:flex;align-items:center;
+  justify-content:space-between;margin-bottom:14px;box-shadow:var(--os);
+  gap:10px;
+}
+.upbtn{
+  background:rgba(255,255,255,.95);color:var(--o);border:none;border-radius:10px;
+  padding:9px 14px;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap;
+  font-family:'Hind',sans-serif;transition:all .2s;flex-shrink:0;
+}
+.upbtn:hover{background:#fff;transform:scale(1.03)}
+
+/* GREET */
+.greet{margin-bottom:16px}
+.greet h2{font-family:'Baloo 2',sans-serif;font-size:21px;font-weight:800;letter-spacing:-.3px}
+.greet p{color:var(--g);font-size:12px;margin-top:3px}
+
+/* LABOUR */
+.sumr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-bottom:14px}
+.sumc{background:#fff;border-radius:13px;padding:13px;text-align:center;box-shadow:var(--cs)}
+.sumv{font-family:'Baloo 2',sans-serif;font-size:22px;font-weight:900}
+.suml{font-size:9px;color:var(--g);margin-top:3px;font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+.search-row{
+  display:flex;align-items:center;background:#fff;border-radius:12px;
+  padding:11px 15px;gap:9px;box-shadow:var(--cs);margin-bottom:12px;
+  border:1.5px solid transparent;transition:border-color .2s;
+}
+.search-row:focus-within{border-color:var(--o)}
+.search-row input{border:none;background:none;font-size:13px;flex:1;outline:none;font-family:'Hind',sans-serif;color:var(--b)}
+.lc{
+  background:#fff;border-radius:13px;padding:14px 15px;box-shadow:var(--cs);
+  margin-bottom:9px;display:flex;align-items:center;gap:12px;cursor:pointer;
+  transition:transform .15s,box-shadow .15s;
+}
+.lc:hover{transform:translateX(4px);box-shadow:var(--cs-md)}
+.la{
+  width:46px;height:46px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;color:#fff;
+  font-weight:800;font-size:15px;flex-shrink:0;font-family:'Baloo 2',sans-serif;
+}
+
+/* ATTENDANCE */
+.att-card{background:#fff;border-radius:14px;padding:15px 16px;box-shadow:var(--cs)}
+.atd{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid #F3F4F6}
+.atd:last-child{border:none;padding-bottom:0}
+.atd-name{font-weight:700;font-size:13px;font-family:'Baloo 2',sans-serif}
+.atd-role{font-size:11px;color:var(--g);margin-top:1px}
+.att-btns{display:flex;gap:6px}
+.ab{
+  padding:7px 12px;border-radius:9px;border:1.5px solid var(--border);
+  font-size:11px;font-weight:700;cursor:pointer;background:#fff;
+  transition:all .2s;font-family:'Hind',sans-serif;
+}
+.ab.present{background:var(--gr-light);border-color:var(--gr);color:#065F46}
+.ab.absent{background:var(--re-light);border-color:var(--re);color:#991B1B}
+
+/* FINANCE */
+.fin-hero{
+  background:linear-gradient(135deg,var(--b),var(--bl));
+  border-radius:20px;padding:22px;color:#fff;margin-bottom:14px;
+  box-shadow:0 8px 28px rgba(27,42,74,.22);position:relative;overflow:hidden;
+}
+.fin-hero::before{
+  content:'';position:absolute;top:-30px;right:-30px;
+  width:140px;height:140px;border-radius:50%;
+  background:rgba(255,255,255,.05);
+}
+.fin-hero::after{
+  content:'';position:absolute;bottom:-40px;right:20px;
+  width:100px;height:100px;border-radius:50%;
+  background:rgba(232,81,10,.1);
+}
+.fin-label{font-size:11px;opacity:.65;margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.fin-amount{font-family:'Baloo 2',sans-serif;font-size:38px;font-weight:900;line-height:1;position:relative;z-index:1}
+.fin-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;position:relative;z-index:1}
+.fin-mini{background:rgba(255,255,255,.12);border-radius:13px;padding:13px;backdrop-filter:blur(8px)}
+.fin-mini-label{font-size:10px;opacity:.7;margin-bottom:5px;font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+.fin-mini-val{font-family:'Baloo 2',sans-serif;font-size:19px;font-weight:800}
+.fin-mini-val.inc{color:#4ade80}.fin-mini-val.exp{color:#f87171}
+
+/* EXPENSE ITEMS */
+.ei{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #F5F6F8}
+.ei:last-child{border:none;padding-bottom:0}
+.ei-left{display:flex;align-items:center;gap:11px}
+.ei-icon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}
+.ei-name{font-weight:700;font-size:13px;font-family:'Baloo 2',sans-serif;line-height:1.3}
+.ei-meta{font-size:10px;color:var(--g);margin-top:2px}
+.ei-cat{font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;display:inline-block;margin-top:3px}
+.ei-amt{font-family:'Baloo 2',sans-serif;font-size:15px;font-weight:800;white-space:nowrap}
+.ei-amt.inc{color:var(--gr)}.ei-amt.exp{color:var(--re)}
+
+/* PROFILE */
+.prof-card{background:#fff;border-radius:20px;padding:24px;box-shadow:var(--cs);margin-bottom:14px;text-align:center;position:relative;overflow:hidden}
+.prof-card::before{content:'';position:absolute;top:0;left:0;right:0;height:70px;background:linear-gradient(135deg,var(--b),var(--bl))}
+.prof-av{
+  width:76px;height:76px;background:linear-gradient(135deg,var(--o),var(--ol));
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:30px;font-weight:900;color:#fff;margin:0 auto 14px;
+  font-family:'Baloo 2',sans-serif;position:relative;z-index:1;
+  border:4px solid #fff;box-shadow:var(--os-sm);
+}
+.prof-name{font-family:'Baloo 2',sans-serif;font-size:19px;font-weight:800}
+.prof-info{font-size:13px;color:var(--g);margin-top:3px}
+.plan-badge-big{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:6px 16px;border-radius:20px;font-size:12px;font-weight:700;margin-top:12px;
+}
+.pbb-trial{background:var(--y-light);color:#92400E}
+.pbb-basic{background:var(--b-light);color:var(--b)}
+.pbb-pro{background:var(--gr-light);color:#065F46}
+.pbb-premium{background:#EDE9FE;color:#4C1D95}
+.plan-row{border:2px solid var(--border);border-radius:16px;padding:17px;margin-bottom:10px;cursor:pointer;transition:all .22s;position:relative;overflow:hidden}
+.plan-row:hover{border-color:var(--o);box-shadow:var(--cs)}
+.plan-row.sel{border-color:var(--o);background:var(--o-light)}
+.plan-row-name{font-family:'Baloo 2',sans-serif;font-size:18px;font-weight:800}
+.plan-row-price{font-family:'Baloo 2',sans-serif;font-size:28px;font-weight:900;color:var(--o);margin:5px 0}
+.plan-row-price span{font-size:13px;color:var(--g);font-weight:400;font-family:'Hind',sans-serif}
+.plan-feat{font-size:12px;color:var(--g);margin:3px 0}
+.plan-feat::before{content:"✓ ";color:var(--gr);font-weight:800}
+.pop-badge{
+  background:var(--o);color:#fff;font-size:10px;font-weight:700;
+  padding:3px 11px;border-radius:20px;display:inline-block;margin-bottom:8px;letter-spacing:.3px;
+}
+.set-row{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid #F3F4F6}
+.set-row:last-child{border:none;padding-bottom:0}
+.set-label{font-size:14px;font-weight:600}
+.set-val{font-size:13px;color:var(--o);font-weight:700}
+.tog{width:46px;height:26px;border-radius:13px;cursor:pointer;position:relative;flex-shrink:0;transition:background .3s}
+.tog .tb{position:absolute;top:3px;width:20px;height:20px;background:#fff;border-radius:50%;transition:left .3s;box-shadow:0 1px 5px rgba(0,0,0,.2)}
+.tog.on{background:var(--gr)}.tog.on .tb{left:23px}
+.tog.off{background:#D1D5DB}.tog.off .tb{left:3px}
+
+/* MODAL */
+.mo{
+  position:fixed;inset:0;background:rgba(15,25,50,.6);z-index:500;
+  display:none;align-items:flex-end;justify-content:center;
+  backdrop-filter:blur(4px);
+}
+.mo.open{display:flex;animation:fadeIn .2s ease}
+.md{
+  background:#fff;border-radius:24px 24px 0 0;width:100%;max-width:480px;
+  padding:24px 18px 40px;max-height:92vh;overflow-y:auto;
+  animation:slideUp .32s cubic-bezier(.25,.46,.45,.94);
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+}
+.md::-webkit-scrollbar{width:4px}.md::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.mh{width:40px;height:4px;background:#E5E7EB;border-radius:2px;margin:0 auto 20px}
+.mt{font-family:'Baloo 2',sans-serif;font-size:19px;font-weight:800;margin-bottom:18px;color:var(--b)}
+
+/* FORM GROUPS — renamed to .fgrp to avoid conflict with .fg progress class */
+.fgrp{margin-bottom:14px}
+.fgrp label{display:block;font-size:11px;color:var(--g);margin-bottom:6px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.fgrp input,.fgrp select,.fgrp textarea{
+  width:100%;padding:13px 14px;border:1.5px solid var(--border);border-radius:12px;
+  font-size:14px;color:var(--b);background:#FAFAFA;outline:none;
+  font-family:'Hind',sans-serif;transition:border-color .2s,box-shadow .2s,background .2s;
+}
+.fgrp input:focus,.fgrp select:focus,.fgrp textarea:focus{
+  border-color:var(--o);background:#fff;box-shadow:0 0 0 3px rgba(232,81,10,.08)
+}
+.fgrp input[type=range]{padding:4px 0;accent-color:var(--o);border:none;background:none;box-shadow:none}
+.fgrp textarea{resize:vertical;min-height:80px;line-height:1.6}
+
+/* PAY MODAL */
+.upi-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.upi-opt{
+  padding:14px 10px;border:1.5px solid var(--border);border-radius:12px;
+  text-align:center;cursor:pointer;font-size:11px;font-weight:700;transition:all .2s;
+}
+.upi-opt:hover{border-color:var(--o)}
+.upi-opt.sel{border-color:var(--o);background:var(--o-light);color:var(--o)}
+.rzp-btn{
+  width:100%;padding:15px;background:#072654;color:#fff;border:none;border-radius:13px;
+  font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;
+  justify-content:center;gap:10px;font-family:'Baloo 2',sans-serif;margin-top:8px;
+  transition:opacity .2s;
+}
+.rzp-btn:hover{opacity:.9}
+.rzp-logo{background:#fff;color:#072654;font-weight:900;font-size:11px;padding:3px 9px;border-radius:6px}
+
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:44px 20px;color:var(--g)}
+.empty-icon{font-size:52px;margin-bottom:14px;display:block;opacity:.6}
+.empty-title{font-family:'Baloo 2',sans-serif;font-size:16px;font-weight:800;color:var(--b);margin-bottom:6px}
+.empty-desc{font-size:13px;color:var(--g);line-height:1.6}
+
+/* SKELETON SHIMMER */
+.skeleton{background:linear-gradient(90deg,#f0f2f5 25%,#e5e7eb 50%,#f0f2f5 75%);background-size:200px 100%;animation:shimmer 1.5s infinite}
+
+/* CHART CARD */
+.chart-card{background:#fff;border-radius:var(--radius);padding:16px;box-shadow:var(--cs);margin-bottom:12px}
+.chart-title{font-family:'Baloo 2',sans-serif;font-size:14px;font-weight:800;margin-bottom:14px;color:var(--b)}
+
+/* PROJECT FOOTER */
+.proj-footer{display:flex;gap:12px;margin-top:13px;padding-top:11px;border-top:1px solid #F3F4F6}
+.proj-fi{font-size:10px;color:var(--g);font-weight:500}
+.proj-fi strong{display:block;font-size:12px;color:var(--b);font-family:'Baloo 2',sans-serif;font-weight:700;margin-bottom:1px}
+
+/* BTN ROW */
+.btn-row{display:flex;gap:8px;margin-top:13px}
+.btn-row .btn-o{flex:1;padding:11px;font-size:12px;margin-top:0}
+.btn-blue{
+  flex:1;padding:11px;font-size:12px;border:none;border-radius:11px;
+  background:#EFF6FF;color:#1D4ED8;font-weight:700;cursor:pointer;
+  font-family:'Baloo 2',sans-serif;transition:background .2s;
+}
+.btn-blue:hover{background:#DBEAFE}
+</style>
+</head>
+<body>
+
+<!-- ====== LOADER ====== -->
+<div id="loader">
+  <div class="spin"></div>
+  <div class="loader-brand"><span>Nirmaan</span>Track</div>
+  <div class="loader-msg" id="loader-msg">Loading...</div>
+</div>
+<div id="toast"></div>
+
+<!-- ===================== SCREEN 1: AUTH ===================== -->
+<div id="screen-auth" class="screen">
+  <div class="auth-logo">
+    <div class="auth-icon">🏗️</div>
+    <div class="auth-title"><span>Nirmaan</span>Track</div>
+    <div class="auth-subtitle">Har Site Ka Pura Control</div>
+  </div>
+
+  <div class="auth-card">
+    <div class="atabs">
+      <button class="atab active" id="tab-login" onclick="switchTab('login')">Login Karo</button>
+      <button class="atab" id="tab-signup" onclick="switchTab('signup')">Register Karo</button>
+    </div>
+
+    <div id="auth-err" class="auth-err"></div>
+
+    <!-- LOGIN FORM -->
+    <div id="form-login">
+      <div class="afield">
+        <label>Email Address</label>
+        <input type="email" id="l-email" placeholder="aapka@email.com" autocomplete="email"/>
+      </div>
+      <div class="afield">
+        <label>Password</label>
+        <input type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password"
+          onkeydown="if(event.key==='Enter')doLogin()"/>
+      </div>
+      <button class="auth-submit" id="btn-login" onclick="doLogin()">🔐 Login Karo</button>
+      <div style="text-align:center;margin-top:12px">
+        <button onclick="showToast('📧 Password reset email bheja jayega!')" style="background:none;border:none;color:var(--o);font-size:12px;font-weight:700;cursor:pointer;padding:4px 8px;border-radius:6px;transition:background .2s" onmouseover="this.style.background='var(--o-light)'" onmouseout="this.style.background='none'">
+          Password bhool gaye? →
+        </button>
+      </div>
+    </div>
+
+    <!-- SIGNUP FORM -->
+    <div id="form-signup" style="display:none">
+      <div class="afield"><label>Aapka Poora Naam</label><input type="text" id="s-name" placeholder="Jaise: Ramesh Thekedar"/></div>
+      <div class="afield"><label>Phone Number</label><input type="tel" id="s-phone" placeholder="+91 98765 43210"/></div>
+      <div class="afield"><label>Email</label><input type="email" id="s-email" placeholder="aapka@email.com" autocomplete="email"/></div>
+      <div class="afield"><label>Password (min 6 characters)</label><input type="password" id="s-pass" placeholder="••••••••" autocomplete="new-password"/></div>
+      <div class="afield"><label>Company / Business Naam</label><input type="text" id="s-company" placeholder="Jaise: Ramesh Construction"/></div>
+      <button class="auth-submit" id="btn-signup" onclick="doSignup()">🚀 Free Account Banao</button>
+    </div>
+
+    <div class="auth-div">ya</div>
+    <button class="gbtn" onclick="doGoogleLogin()">
+      <span style="font-size:20px;font-weight:900;color:#4285F4;font-family:serif">G</span>
+      Google se Login Karo
+    </button>
+  </div>
+
+  <div class="trust">
+    <span>🔒 Secure</span>
+    <span>📱 Mobile-First</span>
+    <span>🇮🇳 Made for India</span>
+  </div>
+</div>
+
+<!-- ===================== SCREEN 2: PLAN SELECT ===================== -->
+<div id="screen-plan" class="screen">
+  <div class="ps-head">
+    <span class="ps-emoji">🎉</span>
+    <div class="ps-title">Welcome to NirmaanTrack!</div>
+    <div class="ps-sub">Apna plan choose karo — 14 din bilkul FREE</div>
+  </div>
+
+  <div class="ps-card" onclick="choosePlan('basic',199)">
+    <div class="ps-name">Basic</div>
+    <div class="ps-price">₹199 <span>/ mahina</span></div>
+    <div class="ps-feat">2 Projects · 25 Labour</div>
+    <div class="ps-feat">Attendance Tracking</div>
+    <div class="ps-feat">Payment Management</div>
+  </div>
+
+  <div class="ps-card hot" onclick="choosePlan('pro',399)">
+    <div class="ps-hot">⭐ SABSE POPULAR</div>
+    <div class="ps-name">Pro</div>
+    <div class="ps-price">₹399 <span>/ mahina</span></div>
+    <div class="ps-feat">Unlimited Projects & Labour</div>
+    <div class="ps-feat">Expense & Profit Tracker</div>
+    <div class="ps-feat">PDF Reports · SMS Alerts</div>
+    <div class="ps-feat">Payment Gateway Integration</div>
+  </div>
+
+  <div class="ps-card" onclick="choosePlan('premium',699)">
+    <div class="ps-name">Premium</div>
+    <div class="ps-price">₹699 <span>/ mahina</span></div>
+    <div class="ps-feat">Sab Pro features</div>
+    <div class="ps-feat">Client Login Portal</div>
+    <div class="ps-feat">AI Delay Prediction</div>
+    <div class="ps-feat">Multi-user Access</div>
+  </div>
+
+  <button class="trial-link" onclick="choosePlan('trial',0)">🎁 14 Din Free Trial se Shuru Karo →</button>
+</div>
+
+<!-- ===================== SCREEN 3: APP ===================== -->
+<div id="screen-app" class="screen">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="logo-wrap">
+      <svg class="logo-svg" viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="42" height="42" rx="9" fill="#1B2A4A"/>
+        <path d="M8 30H22V14L15 11L8 14V30Z" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M22 30H31V18L26 15.5L22 18V30Z" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
+        <rect x="11" y="17" width="2.5" height="2.5" fill="#fff" rx="0.4"/>
+        <rect x="15.5" y="17" width="2.5" height="2.5" fill="#fff" rx="0.4"/>
+        <rect x="11" y="22" width="2.5" height="2.5" fill="#fff" rx="0.4"/>
+        <rect x="15.5" y="22" width="2.5" height="2.5" fill="#fff" rx="0.4"/>
+        <rect x="24.5" y="21" width="2" height="2" fill="#fff" rx="0.3"/>
+        <rect x="6" y="31.5" width="30" height="5" rx="2.5" fill="#fff" opacity="0.15"/>
+        <rect x="6" y="31.5" width="8" height="5" rx="2.5" fill="#E8510A"/>
+        <rect x="14.5" y="31.5" width="5" height="5" fill="#F5A623"/>
+        <rect x="20" y="31.5" width="5" height="5" fill="#F5D623"/>
+        <rect x="25.5" y="31.5" width="5" height="5" fill="#9CA3AF"/>
+      </svg>
+      <div class="logo-text">
+        <div class="logo-brand"><span class="n">Nirmaan</span><span class="t">Track</span></div>
+        <div class="logo-tag">
+          <span class="logo-tag-text">Har Site Ka Control</span>
+          <span class="plan-pill" id="plan-pill">TRIAL</span>
+        </div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="notif-btn" onclick="showNotifPanel()">🔔<span class="n-dot"></span></button>
+      <div class="user-av" id="user-av" onclick="goPage('profile')">R</div>
+    </div>
+  </div>
+
+  <!-- MAIN AREA -->
+  <div class="main">
+
+    <!-- ===== DASHBOARD ===== -->
+    <div class="page active" id="page-dashboard">
+      <div class="greet">
+        <h2 id="greet-name">Namaste Ji! 🙏</h2>
+        <p id="greet-date">—</p>
+      </div>
+
+      <div class="trial-bar" id="trial-bar">
+        <div style="flex:1;min-width:0">
+          <div style="font-family:'Baloo 2',sans-serif;font-size:15px;font-weight:800" id="trial-txt">🎉 Free Trial – 14 Din Bache</div>
+          <div style="font-size:11px;opacity:.85;margin-top:2px">Upgrade karo, sab features unlock karo!</div>
+        </div>
+        <button class="upbtn" onclick="goPage('profile')">Upgrade ↗</button>
+      </div>
+
+      <div class="sgrid">
+        <div class="sc" style="--accent:var(--o)">
+          <span class="si">🏗️</span>
+          <div class="sv" id="d-proj">3</div>
+          <div class="sl">Active Projects</div>
+          <span class="badge bg" id="d-proj-badge">On Track</span>
+        </div>
+        <div class="sc" style="--accent:var(--b)">
+          <span class="si">👷</span>
+          <div class="sv" id="d-lab">6</div>
+          <div class="sl">Total Labour</div>
+          <span class="badge bg">On Site</span>
+        </div>
+        <div class="sc" style="--accent:var(--re)">
+          <span class="si">💰</span>
+          <div class="sv" id="d-pend">₹47K</div>
+          <div class="sl">Pending Payment</div>
+          <span class="badge br" id="d-overdue">2 Overdue</span>
+        </div>
+        <div class="sc" style="--accent:var(--y)">
+          <span class="si">📈</span>
+          <div class="sv" id="d-profit">₹38K</div>
+          <div class="sl">Net Profit</div>
+          <span class="badge bg">This Month</span>
+        </div>
+      </div>
+
+      <div class="sh"><div class="st">🏠 Recent Projects</div><button class="sa" onclick="goPage('projects')">Sab Dekho →</button></div>
+      <div id="dash-proj-cards"></div>
+
+      <div class="sh"><div class="st">⚠️ Alerts</div></div>
+      <div id="dash-alerts">
+        <div class="alert-box ao">
+          <div class="alert-title" style="color:var(--o)">🔔 Gupta Complex peeche chal raha hai!</div>
+          <div class="alert-desc">Expected 50% hona chahiye tha, abhi sirf 35%. Client ko update bhejo.</div>
+        </div>
+        <div class="alert-box ar">
+          <div class="alert-title" style="color:var(--re)">💸 Labour Payment Overdue!</div>
+          <div class="alert-desc">Ravi Kumar, Suresh Pal ka payment 7+ din se pending hai.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PROJECTS ===== -->
+    <div class="page" id="page-projects">
+      <div class="sh"><div class="st">🏗️ Projects</div><button class="sa" onclick="openMod('m-proj')">+ Nayi Project</button></div>
+      <div class="filters" id="proj-fc">
+        <div class="fc active" data-f="all">Sab</div>
+        <div class="fc" data-f="ontrack">On Track ✅</div>
+        <div class="fc" data-f="atrisk">At Risk ⚠️</div>
+        <div class="fc" data-f="delayed">Delayed 🔴</div>
+      </div>
+      <div id="proj-list"></div>
+    </div>
+
+    <!-- ===== LABOUR ===== -->
+    <div class="page" id="page-labour">
+      <div class="sh"><div class="st">👷 Labour</div><button class="sa" onclick="openMod('m-lab')">+ Nayi Labour</button></div>
+      <div class="sumr">
+        <div class="sumc"><div class="sumv" style="color:var(--b)" id="lb-tot">6</div><div class="suml">Total</div></div>
+        <div class="sumc"><div class="sumv" style="color:var(--gr)" id="lb-paid">3</div><div class="suml">Paid ✅</div></div>
+        <div class="sumc"><div class="sumv" style="color:var(--re)" id="lb-due">3</div><div class="suml">Pending 💸</div></div>
+      </div>
+      <div class="search-row">
+        <span style="color:var(--g);font-size:17px">🔍</span>
+        <input id="lab-search" placeholder="Naam se dhundo..." oninput="renderLabour(this.value, APP.labFilter)"/>
+      </div>
+      <div class="filters" id="lab-fc">
+        <div class="fc active" data-lf="all">Sab</div>
+        <div class="fc" data-lf="paid">Paid ✅</div>
+        <div class="fc" data-lf="pending">Pending ⏳</div>
+        <div class="fc" data-lf="overdue">Overdue 🔴</div>
+      </div>
+      <div id="lab-list"></div>
+      <div class="sh"><div class="st">📅 Aaj ki Attendance</div><button class="sa" onclick="saveAtt()">💾 Save Karo</button></div>
+      <div class="att-card" id="att-list"></div>
+    </div>
+
+    <!-- ===== FINANCE ===== -->
+    <div class="page" id="page-finance">
+      <div class="sh"><div class="st">💰 Finance Tracker</div></div>
+      <div class="fin-hero">
+        <div class="fin-label">Net Profit — Is Mahine</div>
+        <div class="fin-amount" id="fin-profit">₹38,500</div>
+        <div class="fin-row">
+          <div class="fin-mini">
+            <div class="fin-mini-label">💚 Total Income</div>
+            <div class="fin-mini-val inc" id="fin-inc">₹2,10,000</div>
+          </div>
+          <div class="fin-mini">
+            <div class="fin-mini-label">🔴 Total Expense</div>
+            <div class="fin-mini-val exp" id="fin-exp">₹1,71,500</div>
+          </div>
+        </div>
+      </div>
+      <div class="chart-card"><div class="chart-title">📊 6-Mahine ka Income vs Expense</div><canvas id="chart-trend" height="155"></canvas></div>
+      <div class="chart-card"><div class="chart-title">📂 Expense Category Breakdown</div><canvas id="chart-cat" height="155"></canvas></div>
+      <div class="sh"><div class="st">📋 Transactions</div><button class="sa" onclick="openMod('m-exp')">+ Add</button></div>
+      <div class="filters" id="exp-fc">
+        <div class="fc active" data-ef="all">Sab</div>
+        <div class="fc" data-ef="expense">Expense 🔴</div>
+        <div class="fc" data-ef="income">Income 💚</div>
+      </div>
+      <div class="card"><div id="exp-list"></div></div>
+      <div class="sh"><div class="st">💳 Payment Gateway</div></div>
+      <div class="card">
+        <div style="font-family:'Baloo 2',sans-serif;font-size:15px;font-weight:800;margin-bottom:8px">🏦 Client se Payment Lo</div>
+        <div style="font-size:12px;color:var(--g);margin-bottom:14px;line-height:1.6">UPI, Card, NetBanking — sab Razorpay ke through. Fast aur secure.</div>
+        <button class="rzp-btn" onclick="openMod('m-pay')"><span class="rzp-logo">R⚡</span>Razorpay se Payment Lo</button>
+        <button class="btn-gr" onclick="showToast('📱 UPI QR generate ho raha hai!')">📱 UPI QR Generate Karo</button>
+      </div>
+    </div>
+
+    <!-- ===== PROFILE ===== -->
+    <div class="page" id="page-profile">
+      <div class="sh"><div class="st">👤 Profile & Account</div></div>
+      <div class="prof-card">
+        <div class="prof-av" id="prof-av">R</div>
+        <div class="prof-name" id="prof-name">—</div>
+        <div class="prof-info" id="prof-email">—</div>
+        <div class="prof-info" id="prof-phone">—</div>
+        <div id="plan-badge-big" class="plan-badge-big pbb-trial">🎉 Free Trial Active</div>
+      </div>
+      <div style="font-family:'Baloo 2',sans-serif;font-size:16px;font-weight:800;margin-bottom:12px;color:var(--b)">💎 Plan Upgrade Karo</div>
+      <div class="plan-row" onclick="upgradePlan('basic',199,this)">
+        <div class="plan-row-name">Basic</div>
+        <div class="plan-row-price">₹199 <span>/ mahina</span></div>
+        <div class="plan-feat">2 Projects · 25 Labour</div>
+        <div class="plan-feat">Attendance & Payment Tracking</div>
+      </div>
+      <div class="plan-row sel" onclick="upgradePlan('pro',399,this)">
+        <div class="pop-badge">⭐ SABSE POPULAR</div>
+        <div class="plan-row-name">Pro</div>
+        <div class="plan-row-price">₹399 <span>/ mahina</span></div>
+        <div class="plan-feat">Unlimited Projects & Labour</div>
+        <div class="plan-feat">Expense Tracker · PDF Reports</div>
+        <div class="plan-feat">SMS Alerts · Payment Gateway</div>
+      </div>
+      <div class="plan-row" onclick="upgradePlan('premium',699,this)">
+        <div class="plan-row-name">Premium</div>
+        <div class="plan-row-price">₹699 <span>/ mahina</span></div>
+        <div class="plan-feat">Sab Pro features</div>
+        <div class="plan-feat">Client Login Portal · AI Delay</div>
+        <div class="plan-feat">Multi-user Access</div>
+      </div>
+      <button class="btn-o" onclick="upgradePlan('pro',399,null)">💳 Abhi Upgrade Karo — Razorpay</button>
+      <div class="card" style="margin-top:16px">
+        <div class="set-row"><div class="set-label">🌐 Language</div><div class="set-val">Hindi 🇮🇳</div></div>
+        <div class="set-row"><div class="set-label">🔔 Notifications</div><div class="tog on" onclick="toggleTog(this)"><div class="tb"></div></div></div>
+        <div class="set-row"><div class="set-label">📴 Offline Mode</div><div class="tog on" onclick="toggleTog(this)"><div class="tb"></div></div></div>
+        <div class="set-row"><div class="set-label">💾 Auto Backup</div><div class="set-val">ON ✅</div></div>
+        <div class="set-row"><div class="set-label">📄 Export Report</div><button class="sa" onclick="showToast('📄 PDF export ho raha hai...')">PDF Download</button></div>
+        <div class="set-row"><div class="set-label" style="font-size:13px;color:var(--g)">v5.0 — NirmaanTrack</div><div style="font-size:11px;color:var(--c)">Build 2025</div></div>
+      </div>
+      <button onclick="doLogout()" style="width:100%;padding:14px;background:var(--re-light);color:#991B1B;border:none;border-radius:13px;font-size:14px;font-weight:700;cursor:pointer;margin-top:10px;font-family:'Hind',sans-serif;transition:background .2s" onmouseover="this.style.background='#FECACA'" onmouseout="this.style.background='var(--re-light)'">🚪 Logout Karo</button>
+    </div>
+
+  </div><!-- /main -->
+
+  <!-- BOTTOM NAV -->
+  <nav class="bnav">
+    <button class="ni active" onclick="goPage('dashboard')"><span class="nic">🏠</span><span class="nil">Home</span><div class="ni-dot"></div></button>
+    <button class="ni" onclick="goPage('projects')"><span class="nic">🏗️</span><span class="nil">Projects</span><div class="ni-dot"></div></button>
+    <button class="ni" onclick="goPage('labour')"><span class="nic">👷</span><span class="nil">Labour</span><div class="ni-dot"></div></button>
+    <button class="ni" onclick="goPage('finance')"><span class="nic">💰</span><span class="nil">Finance</span><div class="ni-dot"></div></button>
+    <button class="ni" onclick="goPage('profile')"><span class="nic">👤</span><span class="nil">Profile</span><div class="ni-dot"></div></button>
+  </nav>
+  <button class="fab" onclick="handleFab()" title="Add New">＋</button>
+</div><!-- /screen-app -->
+
+<!-- ===================== MODALS ===================== -->
+
+<!-- Add Project Modal -->
+<div class="mo" id="m-proj">
+  <div class="md">
+    <div class="mh"></div>
+    <div class="mt">🏗️ Nayi Project Add Karo</div>
+    <div class="fgrp"><label>Project Naam *</label><input id="pn" placeholder="Jaise: Sharma Villa"/></div>
+    <div class="fgrp"><label>Client Naam *</label><input id="pc" placeholder="Jaise: Anil Sharma"/></div>
+    <div class="fgrp"><label>Location</label><input id="pl" placeholder="Jaise: Delhi, Sector 15"/></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="fgrp"><label>Start Date</label><input type="date" id="ps"/></div>
+      <div class="fgrp"><label>Completion</label><input type="date" id="pe"/></div>
+    </div>
+    <div class="fgrp"><label>Total Budget (₹)</label><input type="number" id="pb2" placeholder="Jaise: 500000"/></div>
+    <div class="fgrp"><label>Client Phone</label><input type="tel" id="pcp" placeholder="+91 XXXXX XXXXX"/></div>
+    <button class="btn-o" onclick="addProject()">✅ Project Add Karo</button>
+    <button class="btn-n" onclick="closeMod('m-proj')">← Wapas Jao</button>
+  </div>
+</div>
+
+<!-- Add Labour Modal -->
+<div class="mo" id="m-lab">
+  <div class="md">
+    <div class="mh"></div>
+    <div class="mt">👷 Labour Add Karo</div>
+    <div class="fgrp"><label>Naam *</label><input id="ln2" placeholder="Jaise: Ravi Kumar"/></div>
+    <div class="fgrp"><label>Phone</label><input type="tel" id="lph" placeholder="+91 98765 XXXXX"/></div>
+    <div class="fgrp"><label>Daily Wage (₹)</label><input type="number" id="lw" placeholder="Jaise: 650"/></div>
+    <div class="fgrp"><label>Skill Type</label>
+      <select id="lsk">
+        <option>Mason (Raj Mistri)</option><option>Helper</option>
+        <option>Electrician</option><option>Plumber</option>
+        <option>Carpenter (Badhai)</option><option>Painter</option><option>Welder</option>
+      </select>
+    </div>
+    <div class="fgrp"><label>Project Assign</label><select id="l-proj-sel"></select></div>
+    <button class="btn-o" onclick="addLabour()">✅ Labour Add Karo</button>
+    <button class="btn-n" onclick="closeMod('m-lab')">← Wapas Jao</button>
+  </div>
+</div>
+
+<!-- Progress Update Modal -->
+<div class="mo" id="m-prog">
+  <div class="md">
+    <div class="mh"></div>
+    <div class="mt">📊 Progress Update Karo</div>
+    <div class="fgrp"><label>Project Select Karo</label><select id="p-proj-sel"></select></div>
+    <div class="fgrp"><label>Current Stage</label>
+      <select id="p-stage">
+        <option>Foundation</option><option>Brickwork</option><option>Plaster</option>
+        <option>Electrical</option><option>Flooring</option><option>Finishing</option>
+      </select>
+    </div>
+    <div class="fgrp">
+      <label>Overall Progress: <strong style="color:var(--o)" id="pr-val">50%</strong></label>
+      <input type="range" min="0" max="100" value="50" id="pr-range"
+        oninput="document.getElementById('pr-val').textContent=this.value+'%'"/>
+    </div>
+    <div class="fgrp"><label>Notes (Optional)</label><textarea id="p-notes" placeholder="Kya kaam hua aaj? Kal ka plan?"></textarea></div>
+    <button class="btn-o" onclick="saveProgress()">✅ Progress Save Karo</button>
+    <button class="btn-n" onclick="closeMod('m-prog')">← Wapas Jao</button>
+  </div>
+</div>
+
+<!-- Add Expense Modal -->
+<div class="mo" id="m-exp">
+  <div class="md">
+    <div class="mh"></div>
+    <div class="mt" id="exp-title">💸 Transaction Add Karo</div>
+    <div class="fgrp"><label>Type</label>
+      <select id="e-type" onchange="document.getElementById('exp-title').textContent=this.value==='income'?'💚 Income Add Karo':'💸 Expense Add Karo'">
+        <option value="expense">💸 Expense (Kharcha)</option>
+        <option value="income">💚 Income (Kamayi)</option>
+      </select>
+    </div>
+    <div class="fgrp"><label>Description *</label><input id="e-desc" placeholder="Jaise: Cement purchase, Labour payment..."/></div>
+    <div class="fgrp"><label>Amount (₹) *</label><input type="number" id="e-amt" placeholder="Jaise: 15000"/></div>
+    <div class="fgrp"><label>Category</label>
+      <select id="e-cat">
+        <option value="cement">🏗️ Cement & Sand</option>
+        <option value="labour">👷 Labour Payment</option>
+        <option value="material">🔩 Material & Steel</option>
+        <option value="transport">🚛 Transport</option>
+        <option value="tools">🔧 Tools & Equipment</option>
+        <option value="client">💰 Client Receipt</option>
+        <option value="other">📦 Other</option>
+      </select>
+    </div>
+    <div class="fgrp"><label>Project</label><select id="e-proj-sel"></select></div>
+    <div class="fgrp"><label>Date</label><input type="date" id="e-date"/></div>
+    <button class="btn-o" onclick="addExpense()">✅ Save Karo</button>
+    <button class="btn-n" onclick="closeMod('m-exp')">← Wapas Jao</button>
+  </div>
+</div>
+
+<!-- Payment Modal -->
+<div class="mo" id="m-pay">
+  <div class="md">
+    <div class="mh"></div>
+    <div id="pay-form">
+      <div class="mt">💳 Payment Lo — Razorpay</div>
+      <div class="fgrp"><label>Kisse Payment Le Rahe Ho</label><select id="pay-sel"></select></div>
+      <div class="fgrp"><label>Amount (₹)</label>
+        <input type="number" id="pay-amt" placeholder="Jaise: 50000"
+          oninput="document.getElementById('pay-disp').textContent='₹'+(parseInt(this.value)||0).toLocaleString('en-IN')"/>
+      </div>
+      <div style="font-family:'Baloo 2',sans-serif;font-size:36px;font-weight:900;text-align:center;margin:12px 0;color:var(--b)" id="pay-disp">₹0</div>
+      <div style="font-size:12px;font-weight:700;color:var(--g);margin-bottom:10px;text-transform:uppercase;letter-spacing:.4px">Payment Method Choose Karo</div>
+      <div class="upi-grid">
+        <div class="upi-opt sel" onclick="selUpi(this)"><div style="font-size:24px;margin-bottom:5px">📱</div>GPay</div>
+        <div class="upi-opt" onclick="selUpi(this)"><div style="font-size:24px;margin-bottom:5px">📲</div>PhonePe</div>
+        <div class="upi-opt" onclick="selUpi(this)"><div style="font-size:24px;margin-bottom:5px">💙</div>Paytm</div>
+        <div class="upi-opt" onclick="selUpi(this)"><div style="font-size:24px;margin-bottom:5px">💳</div>Card</div>
+      </div>
+      <button class="rzp-btn" onclick="doPayment()"><span class="rzp-logo">R⚡</span>Secure Payment Karo</button>
+      <p style="font-size:11px;color:var(--g);text-align:center;margin-top:10px;line-height:1.6">🔒 256-bit SSL Encrypted · Razorpay PCI DSS Compliant</p>
+    </div>
+    <!-- Payment Success -->
+    <div id="pay-success" style="display:none;text-align:center;padding:20px 10px">
+      <div style="font-size:64px;margin-bottom:14px;animation:pulse 1s ease 3">✅</div>
+      <div style="font-family:'Baloo 2',sans-serif;font-size:22px;font-weight:800;color:var(--b)">Payment Ho Gaya!</div>
+      <div id="pay-msg" style="font-size:13px;color:var(--g);margin-top:8px;line-height:1.6"></div>
+      <div style="background:var(--gr-light);border-radius:13px;padding:16px;margin:16px 0;text-align:left;font-size:13px;color:#065F46;line-height:2.2">
+        <div>🧾 TXN ID: <strong id="txn-id">—</strong></div>
+        <div>📅 Date: <strong id="txn-date">—</strong></div>
+        <div>✅ Status: <strong style="color:var(--gr)">Settled ✓</strong></div>
+      </div>
+      <button class="btn-o" onclick="closeMod('m-pay');resetPay()">Done ✓</button>
+      <button class="btn-n" onclick="showToast('📄 Receipt download ho raha hai...')">📄 Receipt Download</button>
+    </div>
+    <button class="btn-n" id="pay-back-btn" onclick="closeMod('m-pay')">← Wapas Jao</button>
+  </div>
+</div>
+
+<!-- Client View Modal -->
+<div class="mo" id="m-client">
+  <div class="md">
+    <div class="mh"></div>
+    <div style="background:linear-gradient(135deg,var(--b),var(--bl));border-radius:18px;padding:22px;color:#fff;margin-bottom:16px;position:relative;overflow:hidden">
+      <div style="position:absolute;top:-20px;right:-20px;width:100px;height:100px;border-radius:50%;background:rgba(232,81,10,.2)"></div>
+      <div style="font-family:'Baloo 2',sans-serif;font-size:19px;font-weight:800;position:relative;z-index:1" id="cv-name">—</div>
+      <div style="font-size:12px;opacity:.65;margin-top:3px;position:relative;z-index:1" id="cv-proj">—</div>
+      <div style="font-family:'Baloo 2',sans-serif;font-size:52px;font-weight:900;margin:12px 0 6px;line-height:1;position:relative;z-index:1">
+        <span id="cv-pct">0</span><span style="font-size:22px;opacity:.8">%</span>
+      </div>
+      <div style="height:10px;background:rgba(255,255,255,.2);border-radius:10px;overflow:hidden;position:relative;z-index:1">
+        <div id="cv-bar" style="height:100%;background:linear-gradient(90deg,var(--o),var(--ol));border-radius:10px;transition:width .8s ease"></div>
+      </div>
+      <div style="font-size:12px;opacity:.65;margin-top:12px;position:relative;z-index:1" id="cv-eta">—</div>
+    </div>
+    <div style="background:var(--gr-light);border:1.5px solid #86EFAC;border-radius:13px;padding:14px;margin-bottom:14px;font-size:12px;color:#166534;font-style:italic;line-height:1.7" id="cv-sms"></div>
+    <button style="width:100%;padding:13px;background:#25D366;color:#fff;border:none;border-radius:13px;font-weight:700;font-size:14px;cursor:pointer;margin-bottom:10px;transition:opacity .2s;font-family:'Hind',sans-serif" onclick="showToast('📱 WhatsApp message bhej diya! ✅')" onmouseover="this.style.opacity='.9'" onmouseout="this.style.opacity='1'">
+      📱 WhatsApp pe Progress Bhejo
+    </button>
+    <button style="width:100%;padding:12px;background:var(--o);color:#fff;border:none;border-radius:13px;font-weight:700;font-size:14px;cursor:pointer;margin-bottom:10px;font-family:'Hind',sans-serif" onclick="showToast('🔗 Client link copy ho gaya!')">
+      🔗 Share Link Copy Karo
+    </button>
+    <button class="btn-n" onclick="closeMod('m-client')">← Wapas Jao</button>
+  </div>
+</div>
+
+<!-- ===================== JAVASCRIPT ===================== -->
+<script>
+/* =============================================
+   CONFIG — Replace these for live app
+   ============================================= */
+const CONFIG = {
+  RAZORPAY_KEY: 'YOUR_RAZORPAY_KEY_ID',      // razorpay.com se lo
+  SUPABASE_URL: 'YOUR_SUPABASE_URL',          // supabase.com se lo
+  SUPABASE_ANON_KEY: 'YOUR_SUPABASE_ANON_KEY' // supabase.com se lo
+};
+const LS_KEY = 'nirmaan_user_v5';
+
+/* =============================================
+   APP STATE
+   ============================================= */
+const APP = {
+  user: null,
+  labFilter: 'all',
+  charts: { trend: null, cat: null },
+
+  projects: [
+    {id:1,name:'Sharma Villa',  client:'Anil Sharma',  loc:'Delhi',   pct:62,status:'ontrack',deadline:'2026-03-15',budget:500000,stage:'Brickwork'},
+    {id:2,name:'Gupta Complex', client:'Mohan Gupta',  loc:'Noida',   pct:35,status:'atrisk', deadline:'2026-04-30',budget:800000,stage:'Plaster'},
+    {id:3,name:'Singh Residence',client:'Harpreet Singh',loc:'Gurgaon',pct:15,status:'delayed',deadline:'2026-06-30',budget:350000,stage:'Foundation'},
+  ],
+  labour: [
+    {id:1,name:'Ravi Kumar',    skill:'Mason',       wage:700,status:'overdue', proj:'Sharma Villa',   days:26},
+    {id:2,name:'Suresh Pal',    skill:'Helper',      wage:500,status:'overdue', proj:'Sharma Villa',   days:24},
+    {id:3,name:'Deepak Singh',  skill:'Electrician', wage:800,status:'pending', proj:'Gupta Complex',  days:20},
+    {id:4,name:'Amit Verma',    skill:'Mason',       wage:700,status:'paid',    proj:'Sharma Villa',   days:26},
+    {id:5,name:'Prakash Yadav', skill:'Plumber',     wage:750,status:'paid',    proj:'Gupta Complex',  days:22},
+    {id:6,name:'Rajesh Tiwari', skill:'Carpenter',   wage:850,status:'paid',    proj:'Singh Residence',days:25},
+  ],
+  expenses: [
+    {id:1,desc:'Cement Purchase',           amt:28000,type:'expense',cat:'cement',   proj:'Sharma Villa',  date:'2026-02-25'},
+    {id:2,desc:'Client Payment – Anil',     amt:80000,type:'income', cat:'client',   proj:'Sharma Villa',  date:'2026-02-24'},
+    {id:3,desc:'Labour Payment February',   amt:42000,type:'expense',cat:'labour',   proj:'General',       date:'2026-02-22'},
+    {id:4,desc:'Steel Rods – Gupta',        amt:35000,type:'expense',cat:'material', proj:'Gupta Complex', date:'2026-02-20'},
+    {id:5,desc:'Client Payment – Mohan',    amt:60000,type:'income', cat:'client',   proj:'Gupta Complex', date:'2026-02-18'},
+    {id:6,desc:'Transport – Delivery',      amt:6500, type:'expense',cat:'transport',proj:'General',       date:'2026-02-15'},
+    {id:7,desc:'Client Payment – Harpreet', amt:70000,type:'income', cat:'client',   proj:'Singh Residence',date:'2026-02-10'},
+    {id:8,desc:'Tools & Equipment',         amt:8000, type:'expense',cat:'tools',    proj:'General',       date:'2026-02-08'},
+  ],
+};
+
+/* =============================================
+   UTILS
+   ============================================= */
+function gi(n){ return n.trim().split(/\s+/).map(x=>x[0].toUpperCase()).join('').substring(0,2) }
+function fmtAmt(n){ n=n||0; return n>=100000?'₹'+(n/100000).toFixed(1)+'L':n>=1000?'₹'+(n/1000).toFixed(0)+'K':'₹'+n.toLocaleString('en-IN') }
+function fmtFull(n){ return '₹'+(n||0).toLocaleString('en-IN') }
+
+// Labour avatar colors
+const AVATAR_COLORS = ['#E8510A','#1B2A4A','#7C3AED','#059669','#DC2626','#D97706','#0891B2','#BE185D'];
+function labColor(id){ return AVATAR_COLORS[id % AVATAR_COLORS.length] }
+
+let toastTmr, toastQueue=[];
+function showToast(msg,icon=''){
+  const t=document.getElementById('toast');
+  clearTimeout(toastTmr);
+  t.innerHTML=(icon?`<span>${icon}</span>`:'')+'<span>'+msg+'</span>';
+  t.classList.add('show');
+  toastTmr=setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+function showLoader(msg='Loading...'){ 
+  document.getElementById('loader-msg').textContent=msg; 
+  document.getElementById('loader').classList.add('show'); 
+}
+function hideLoader(){ document.getElementById('loader').classList.remove('show') }
+
+// Keyboard escape to close modals
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') document.querySelectorAll('.mo.open').forEach(m=>m.classList.remove('open'));
+});
+
+/* =============================================
+   SCREEN MANAGER
+   ============================================= */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+/* =============================================
+   AUTH
+   ============================================= */
+function switchTab(tab){
+  document.getElementById('tab-login').classList.toggle('active',tab==='login');
+  document.getElementById('tab-signup').classList.toggle('active',tab==='signup');
+  document.getElementById('form-login').style.display  = tab==='login'  ? 'block':'none';
+  document.getElementById('form-signup').style.display = tab==='signup' ? 'block':'none';
+  hideAuthErr();
+}
+function showAuthErr(msg){
+  const el=document.getElementById('auth-err');
+  el.textContent='⚠️ '+msg; el.style.display='block';
+}
+function hideAuthErr(){ document.getElementById('auth-err').style.display='none' }
+
+function setBtnLoad(id,loading,txt){
+  const btn=document.getElementById(id);
+  if(!btn) return;
+  btn.disabled=loading;
+  btn.innerHTML=loading?'<div class="spin" style="width:20px;height:20px;border-width:3px;margin:0 auto"></div>':txt;
+}
+
+function doLogin(){
+  const email=document.getElementById('l-email').value.trim();
+  const pass=document.getElementById('l-pass').value;
+  hideAuthErr();
+  if(!email){ showAuthErr('Email daalo!'); return }
+  if(!pass){  showAuthErr('Password daalo!'); return }
+  setBtnLoad('btn-login',true,'🔐 Login Karo');
+  setTimeout(()=>{
+    setBtnLoad('btn-login',false,'🔐 Login Karo');
+    const saved=localStorage.getItem(LS_KEY);
+    if(saved){ try{ APP.user=JSON.parse(saved) }catch(e){ APP.user=null } }
+    if(!APP.user) APP.user={name:'Ramesh Thekedar',email,phone:'+91 98765 43210',company:'Ramesh Construction',plan:'trial'};
+    localStorage.setItem(LS_KEY,JSON.stringify(APP.user));
+    launchApp();
+  },900);
+}
+
+function doSignup(){
+  const name   =document.getElementById('s-name').value.trim();
+  const email  =document.getElementById('s-email').value.trim();
+  const pass   =document.getElementById('s-pass').value;
+  const phone  =document.getElementById('s-phone').value.trim();
+  const company=document.getElementById('s-company').value.trim();
+  hideAuthErr();
+  if(!name){   showAuthErr('Naam daalo!');    return }
+  if(!email){  showAuthErr('Email daalo!');   return }
+  if(!pass){   showAuthErr('Password daalo!');return }
+  if(pass.length<6){ showAuthErr('Password 6+ characters ka hona chahiye!'); return }
+  setBtnLoad('btn-signup',true,'🚀 Free Account Banao');
+  setTimeout(()=>{
+    setBtnLoad('btn-signup',false,'🚀 Free Account Banao');
+    APP.user={name,email,phone,company:company||'My Construction',plan:'trial'};
+    localStorage.setItem(LS_KEY,JSON.stringify(APP.user));
+    showScreen('screen-plan');
+  },1000);
+}
+
+function doGoogleLogin(){
+  showLoader('Google se login ho raha hai...');
+  setTimeout(()=>{
+    hideLoader();
+    APP.user={name:'Google User',email:'user@gmail.com',phone:'',company:'My Construction',plan:'trial'};
+    localStorage.setItem(LS_KEY,JSON.stringify(APP.user));
+    showScreen('screen-plan');
+  },1100);
+}
+
+/* =============================================
+   PLAN SELECTION
+   ============================================= */
+function choosePlan(planKey,price){
+  if(planKey==='trial'||price===0){
+    if(APP.user) APP.user.plan='trial';
+    else APP.user={name:'Thekedar Ji',email:'',phone:'',company:'',plan:'trial'};
+    localStorage.setItem(LS_KEY,JSON.stringify(APP.user));
+    launchApp(); return;
+  }
+  showLoader('Plan activate ho rahi hai...');
+  setTimeout(()=>{
+    hideLoader();
+    APP.user.plan=planKey;
+    localStorage.setItem(LS_KEY,JSON.stringify(APP.user));
+    launchApp();
+    showToast('🎉 '+planKey.charAt(0).toUpperCase()+planKey.slice(1)+' Plan active ho gaya!');
+  },1400);
+}
+
+/* =============================================
+   LAUNCH APP
+   ============================================= */
+function launchApp(){
+  if(!APP.user) return;
+  const u=APP.user;
+  const initials=gi(u.name);
+
+  // User UI
+  document.getElementById('user-av').textContent=initials;
+  document.getElementById('prof-av').textContent=initials;
+  document.getElementById('prof-name').textContent=u.name;
+  document.getElementById('prof-email').textContent='📧 '+(u.email||'—');
+  document.getElementById('prof-phone').textContent='📱 '+(u.phone||'—');
+  document.getElementById('greet-name').textContent='Namaste, '+u.name.split(' ')[0]+' Ji! 🙏';
+
+  // Plan pill + badge
+  const planConfig={
+    trial:  {pill:'TRIAL',     pillCls:'',      badge:'🎉 Free Trial Active',  badgeCls:'pbb-trial'},
+    basic:  {pill:'BASIC',     pillCls:'',      badge:'Basic Plan ✅',          badgeCls:'pbb-basic'},
+    pro:    {pill:'PRO',       pillCls:'pro',   badge:'⭐ Pro Plan Active',     badgeCls:'pbb-pro'},
+    premium:{pill:'PREMIUM',   pillCls:'premium',badge:'💎 Premium Active',     badgeCls:'pbb-premium'},
+  };
+  const pc=planConfig[u.plan]||planConfig.trial;
+  const pill=document.getElementById('plan-pill');
+  pill.textContent=pc.pill; pill.className='plan-pill '+pc.pillCls;
+  const bb=document.getElementById('plan-badge-big');
+  bb.textContent=pc.badge; bb.className='plan-badge-big '+pc.badgeCls;
+  document.getElementById('trial-bar').style.display=(u.plan==='trial')?'flex':'none';
+
+  // Date
+  const d=new Date();
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('greet-date').textContent=days[d.getDay()]+', '+d.getDate()+' '+months[d.getMonth()]+' '+d.getFullYear();
+
+  // Render
+  updateDashboard();
+  renderDashboardProjects();
+  renderProjects('all');
+  renderLabour('','all');
+  renderExpenses('all');
+  renderAttendance();
+  fillSelects();
+  setupFilters();
+
+  showScreen('screen-app');
+}
+
+/* =============================================
+   NAVIGATION
+   ============================================= */
+const pageOrder={dashboard:0,projects:1,labour:2,finance:3,profile:4};
+function goPage(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(x=>x.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  if(pageOrder[p]!==undefined) document.querySelectorAll('.ni')[pageOrder[p]].classList.add('active');
+  // Page-specific actions
+  if(p==='labour'){ renderLabour(document.getElementById('lab-search').value, APP.labFilter); renderAttendance(); }
+  if(p==='finance'){ renderExpenses('all'); setTimeout(drawCharts,120); }
+}
+function handleFab(){
+  const active=document.querySelector('#screen-app .page.active')?.id;
+  if(active==='page-projects') openMod('m-proj');
+  else if(active==='page-labour') openMod('m-lab');
+  else if(active==='page-finance') openMod('m-exp');
+  else openMod('m-proj');
+}
+
+/* =============================================
+   DASHBOARD
+   ============================================= */
+function updateDashboard(){
+  document.getElementById('d-proj').textContent=APP.projects.length;
+  document.getElementById('d-lab').textContent=APP.labour.length;
+  const pending=APP.labour.filter(l=>l.status!=='paid').reduce((s,l)=>s+(l.wage*l.days),0);
+  const overdue=APP.labour.filter(l=>l.status==='overdue').length;
+  document.getElementById('d-pend').textContent=fmtAmt(pending);
+  document.getElementById('d-overdue').textContent=overdue+' Overdue';
+  const inc=APP.expenses.filter(e=>e.type==='income').reduce((s,e)=>s+e.amt,0);
+  const exp=APP.expenses.filter(e=>e.type==='expense').reduce((s,e)=>s+e.amt,0);
+  document.getElementById('d-profit').textContent=fmtAmt(inc-exp);
+  const ontrack=APP.projects.filter(p=>p.status==='ontrack').length;
+  document.getElementById('d-proj-badge').textContent=ontrack+' On Track';
+}
+
+function renderDashboardProjects(){
+  const el=document.getElementById('dash-proj-cards');
+  const data=APP.projects.slice(0,2);
+  if(!data.length){ el.innerHTML=''; return; }
+  const stMap={ontrack:{chip:'cg',label:'On Track ✅',bar:'pfg'},atrisk:{chip:'cy',label:'At Risk ⚠️',bar:'pfy'},delayed:{chip:'cr',label:'Delayed 🔴',bar:'pfr'}};
+  el.innerHTML=data.map(p=>{
+    const sm=stMap[p.status]||stMap.ontrack;
+    return `<div class="card card-tap" onclick="goPage('projects')">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
+        <div>
+          <div style="font-family:'Baloo 2',sans-serif;font-size:16px;font-weight:800">${p.name}</div>
+          <div style="font-size:11px;color:var(--g);margin-top:2px">👤 ${p.client} · 📍 ${p.loc}</div>
+        </div>
+        <div class="chip ${sm.chip}">${sm.label}</div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:7px">
+        <span style="font-size:11px;color:var(--g)">📍 ${p.stage}</span>
+        <span style="font-size:12px;font-weight:700">${p.pct}%</span>
+      </div>
+      <div class="pb"><div class="pf ${sm.bar}" style="width:${p.pct}%"></div></div>
+      <div class="proj-footer">
+        <div class="proj-fi"><strong>${p.deadline||'TBD'}</strong>Deadline</div>
+        <div class="proj-fi"><strong>${APP.labour.filter(l=>l.proj===p.name).length}</strong>Labour</div>
+        <div class="proj-fi"><strong>${fmtAmt(p.budget)}</strong>Budget</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* =============================================
+   PROJECTS
+   ============================================= */
+const STAGES=['Foundation','Brickwork','Plaster','Electrical','Flooring','Finishing'];
+const stMap={
+  ontrack:{chip:'cg',label:'On Track ✅',bar:'pfg'},
+  atrisk: {chip:'cy',label:'At Risk ⚠️', bar:'pfy'},
+  delayed:{chip:'cr',label:'Delayed 🔴', bar:'pfr'},
+};
+
+function renderProjects(filter='all'){
+  const list=document.getElementById('proj-list');
+  const data=filter==='all'?APP.projects:APP.projects.filter(p=>p.status===filter);
+  if(!data.length){
+    list.innerHTML=`<div class="empty-state"><span class="empty-icon">🏗️</span><div class="empty-title">Koi project nahi hai abhi</div><div class="empty-desc">+ Nayi Project button dabao<br>aur pehla project add karo!</div></div>`;
+    return;
+  }
+  const sm_=(s)=>stMap[s]||stMap.ontrack;
+  list.innerHTML=data.map(p=>{
+    const sm=sm_(p.status);
+    const wcsHTML=STAGES.map(s=>{
+      const isDone=STAGES.indexOf(s)<STAGES.indexOf(p.stage);
+      const isCur=s===p.stage;
+      return `<div class="wc ${isDone?'done':isCur?'prog':''}" onclick="cycleStage(this,${p.id})">${s}${isDone?' ✅':isCur?' ⏳':''}</div>`;
+    }).join('');
+    return `<div class="card" data-status="${p.status}" style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:11px">
+        <div style="flex:1;min-width:0">
+          <div style="font-family:'Baloo 2',sans-serif;font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.name}</div>
+          <div style="font-size:11px;color:var(--g);margin-top:2px">👤 ${p.client} · 📍 ${p.loc}</div>
+        </div>
+        <div class="chip ${sm.chip}" style="margin-left:8px;flex-shrink:0">${sm.label}</div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:7px">
+        <span style="font-size:11px;color:var(--g)">📍 ${p.stage}</span>
+        <span style="font-size:13px;font-weight:800;color:var(--b)">${p.pct}%</span>
+      </div>
+      <div class="pb"><div class="pf ${sm.bar}" style="width:${p.pct}%"></div></div>
+      <div class="wcs">${wcsHTML}</div>
+      <div class="proj-footer">
+        <div class="proj-fi"><strong>${p.deadline||'TBD'}</strong>Deadline</div>
+        <div class="proj-fi"><strong>${APP.labour.filter(l=>l.proj===p.name).length}</strong>Labour</div>
+        <div class="proj-fi"><strong>${fmtAmt(p.budget)}</strong>Budget</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-o" onclick="openProgFor(${p.id})">📊 Progress Update</button>
+        <button class="btn-blue" onclick="showClientView(${p.id})">📤 Client View</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function cycleStage(el,projId){
+  if(el.classList.contains('done')) return;
+  const wcsEl=el.closest('.wcs');
+  if(el.classList.contains('prog')){
+    wcsEl.querySelectorAll('.wc').forEach(w=>{
+      if(w.classList.contains('prog')){ w.classList.remove('prog'); w.classList.add('done'); w.textContent=w.textContent.replace(' ⏳','')+' ✅'; }
+    });
+    const p=APP.projects.find(x=>x.id===projId);
+    if(p){ const idx=STAGES.indexOf(el.textContent.replace(' ✅','').replace(' ⏳','')); if(STAGES[idx+1]) p.stage=STAGES[idx+1]; }
+    showToast(el.textContent.replace(' ✅','')+' complete! 🎉');
+  } else {
+    wcsEl.querySelectorAll('.wc.prog').forEach(w=>{ w.classList.remove('prog'); w.textContent=w.textContent.replace(' ⏳',''); });
+    el.classList.add('prog'); el.textContent=el.textContent+' ⏳';
+    const p=APP.projects.find(x=>x.id===projId);
+    if(p) p.stage=el.textContent.replace(' ⏳','');
+    showToast('Stage shuru ho gaya! ⏳');
+  }
+}
+
+function openProgFor(projId){
+  const p=APP.projects.find(x=>x.id===projId);
+  fillSelects();
+  const sel=document.getElementById('p-proj-sel');
+  if(sel) for(let i=0;i<sel.options.length;i++){ if(parseInt(sel.options[i].value)===projId){ sel.selectedIndex=i; break; } }
+  if(p){ document.getElementById('pr-range').value=p.pct; document.getElementById('pr-val').textContent=p.pct+'%'; }
+  openMod('m-prog');
+}
+
+function showClientView(projId){
+  const p=APP.projects.find(x=>x.id===projId);
+  if(!p) return;
+  document.getElementById('cv-name').textContent=p.client;
+  document.getElementById('cv-proj').textContent='📍 '+p.name+', '+p.loc;
+  document.getElementById('cv-pct').textContent=p.pct;
+  setTimeout(()=>{ document.getElementById('cv-bar').style.width=p.pct+'%'; },100);
+  document.getElementById('cv-eta').textContent='📅 Expected Completion: '+(p.deadline||'TBD');
+  document.getElementById('cv-sms').textContent=`"Namaste ${p.client} Ji! Aapka ${p.name} project ${p.pct}% complete ho chuka hai. Current Stage: ${p.stage}. Expected: ${p.deadline||'soon'}. — NirmaanTrack 🏗️"`;
+  openMod('m-client');
+}
+
+/* =============================================
+   LABOUR
+   ============================================= */
+function renderLabour(search='',filter='all'){
+  APP.labFilter=filter;
+  const list=document.getElementById('lab-list');
+  const data=APP.labour.filter(l=>{
+    const ms=!search||l.name.toLowerCase().includes(search.toLowerCase())||l.skill.toLowerCase().includes(search.toLowerCase());
+    const mf=filter==='all'||l.status===filter;
+    return ms&&mf;
+  });
+  if(!data.length){
+    list.innerHTML=`<div class="empty-state"><span class="empty-icon">🔍</span><div class="empty-title">Koi labour nahi mila</div><div class="empty-desc">Search change karo ya filter hata do</div></div>`;
+  } else {
+    list.innerHTML=data.map(l=>`
+      <div class="lc" onclick="openPayFor(${l.id})">
+        <div class="la" style="background:${labColor(l.id)}">${gi(l.name)}</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:700;font-size:14px;font-family:'Baloo 2',sans-serif">${l.name}</div>
+          <div style="font-size:11px;color:var(--g);margin-top:2px">🔨 ${l.skill} · ₹${l.wage}/din</div>
+          <div style="font-size:10px;color:var(--c);margin-top:1px">📍 ${l.proj}</div>
+        </div>
+        <div style="text-align:right;flex-shrink:0">
+          <div style="font-family:'Baloo 2',sans-serif;font-size:15px;font-weight:800">${fmtFull(l.wage*l.days)}</div>
+          <div style="font-size:10px;font-weight:700;margin-top:4px;
+            color:${l.status==='paid'?'var(--gr)':l.status==='overdue'?'var(--re)':'var(--o)'}">
+            ${l.status==='paid'?'✅ Paid':l.status==='overdue'?'🔴 Overdue':'⏳ Pending'}
+          </div>
+          <div style="font-size:10px;color:var(--c);margin-top:2px">${l.days} din</div>
+        </div>
+      </div>`).join('');
+  }
+  document.getElementById('lb-tot').textContent=APP.labour.length;
+  document.getElementById('lb-paid').textContent=APP.labour.filter(l=>l.status==='paid').length;
+  document.getElementById('lb-due').textContent=APP.labour.filter(l=>l.status!=='paid').length;
+}
+
+function openPayFor(labId){
+  const l=APP.labour.find(x=>x.id===labId);
+  if(!l) return;
+  const amt=l.wage*l.days;
+  document.getElementById('pay-amt').value=amt;
+  document.getElementById('pay-disp').textContent=fmtFull(amt);
+  const sel=document.getElementById('pay-sel');
+  if(sel) for(let i=0;i<sel.options.length;i++){ if(sel.options[i].text.includes(l.name)){ sel.selectedIndex=i; break; } }
+  openMod('m-pay');
+}
+
+function renderAttendance(){
+  document.getElementById('att-list').innerHTML=APP.labour.slice(0,6).map((l,i)=>`
+    <div class="atd">
+      <div>
+        <div class="atd-name" style="color:${labColor(l.id)}">${l.name}</div>
+        <div class="atd-role">🔨 ${l.skill} · ₹${l.wage}/din</div>
+      </div>
+      <div class="att-btns">
+        <button class="ab ${i%4!==2?'present':''}" onclick="toggleAtt(this,'present')">✅ Present</button>
+        <button class="ab ${i%4===2?'absent':''}" onclick="toggleAtt(this,'absent')">❌ Absent</button>
+      </div>
+    </div>`).join('');
+}
+
+function toggleAtt(btn,type){
+  const row=btn.closest('.atd');
+  row.querySelectorAll('.ab').forEach(b=>b.classList.remove('present','absent'));
+  btn.classList.add(type);
+  showToast(type==='present'?'✅ Present mark kiya!':'❌ Absent mark kiya!');
+}
+function saveAtt(){ showToast('📅 Attendance save ho gayi! Wages auto-updated ✅') }
+
+/* =============================================
+   EXPENSES & FINANCE
+   ============================================= */
+const catInfo={
+  cement:   {icon:'🏗️',label:'Cement',    bg:'var(--y-light)',  col:'#92400E'},
+  labour:   {icon:'👷',label:'Labour',    bg:'#EDE9FE',          col:'#4C1D95'},
+  material: {icon:'🔩',label:'Material',  bg:'#DBEAFE',          col:'#1E40AF'},
+  transport:{icon:'🚛',label:'Transport', bg:'#FCE7F3',          col:'#9D174D'},
+  tools:    {icon:'🔧',label:'Tools',     bg:'var(--gr-light)',  col:'#065F46'},
+  client:   {icon:'💰',label:'Payment',   bg:'var(--gr-light)',  col:'#065F46'},
+  other:    {icon:'📦',label:'Other',     bg:'#F0F2F5',           col:'#6B7280'},
+};
+
+function renderExpenses(filter='all'){
+  const list=document.getElementById('exp-list');
+  const data=filter==='all'?APP.expenses:APP.expenses.filter(e=>e.type===filter);
+  if(!data.length){
+    list.innerHTML=`<div class="empty-state" style="padding:28px 20px"><span class="empty-icon" style="font-size:36px">📋</span><div class="empty-title">Koi transaction nahi</div></div>`;
+    return;
+  }
+  list.innerHTML=data.slice(0,20).map(e=>{
+    const cf=catInfo[e.cat]||{icon:'📦',label:'Other',bg:'var(--l)',col:'var(--g)'};
+    return `<div class="ei">
+      <div class="ei-left">
+        <div class="ei-icon" style="background:${e.type==='income'?'var(--gr-light)':'var(--o-light)'}">${cf.icon}</div>
+        <div>
+          <div class="ei-name">${e.desc}</div>
+          <div class="ei-meta">${e.date} · ${e.proj}</div>
+          <span class="ei-cat" style="background:${cf.bg};color:${cf.col}">${cf.label}</span>
+        </div>
+      </div>
+      <div class="ei-amt ${e.type==='income'?'inc':'exp'}">${e.type==='income'?'+':'-'}${fmtFull(e.amt)}</div>
+    </div>`;
+  }).join('');
+  calcTotals();
+}
+
+function calcTotals(){
+  const inc=APP.expenses.filter(e=>e.type==='income').reduce((s,e)=>s+e.amt,0);
+  const exp=APP.expenses.filter(e=>e.type==='expense').reduce((s,e)=>s+e.amt,0);
+  const prof=inc-exp;
+  document.getElementById('fin-profit').textContent=fmtFull(prof);
+  document.getElementById('fin-inc').textContent=fmtFull(inc);
+  document.getElementById('fin-exp').textContent=fmtFull(exp);
+  document.getElementById('d-profit').textContent=fmtAmt(prof);
+}
+
+function drawCharts(){
+  const c1=document.getElementById('chart-trend');
+  const c2=document.getElementById('chart-cat');
+  if(!c1||!c2) return;
+  if(APP.charts.trend) APP.charts.trend.destroy();
+  APP.charts.trend=new Chart(c1.getContext('2d'),{
+    type:'line',
+    data:{
+      labels:['Sep','Oct','Nov','Dec','Jan','Feb'],
+      datasets:[
+        {label:'Income',data:[150000,175000,160000,200000,185000,210000],borderColor:'#22C55E',backgroundColor:'rgba(34,197,94,.1)',tension:.4,fill:true,pointRadius:4,pointBackgroundColor:'#22C55E',pointBorderColor:'#fff',pointBorderWidth:2},
+        {label:'Expense',data:[110000,130000,125000,145000,158000,171500],borderColor:'#EF4444',backgroundColor:'rgba(239,68,68,.07)',tension:.4,fill:true,pointRadius:4,pointBackgroundColor:'#EF4444',pointBorderColor:'#fff',pointBorderWidth:2},
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{position:'bottom',labels:{font:{size:11,family:"'Hind',sans-serif"},boxWidth:10,padding:12}}},
+      scales:{
+        y:{ticks:{callback:v=>v>=100000?'₹'+(v/100000).toFixed(1)+'L':'₹'+(v/1000)+'K',font:{size:10}},grid:{color:'rgba(0,0,0,.04)'}},
+        x:{grid:{display:false},ticks:{font:{size:11,family:"'Hind',sans-serif"}}}
+      }
+    }
+  });
+  const cats=APP.expenses.filter(e=>e.type==='expense').reduce((acc,e)=>{ acc[e.cat]=(acc[e.cat]||0)+e.amt; return acc; },{});
+  const catKeys=Object.keys(cats);
+  if(APP.charts.cat) APP.charts.cat.destroy();
+  APP.charts.cat=new Chart(c2.getContext('2d'),{
+    type:'doughnut',
+    data:{
+      labels:catKeys.map(k=>catInfo[k]?.label||k),
+      datasets:[{data:catKeys.map(k=>cats[k]),backgroundColor:['#F59E0B','#8B5CF6','#3B82F6','#EC4899','#22C55E','#F97316','#6B7280'],borderWidth:3,borderColor:'#fff',hoverOffset:8}]
+    },
+    options:{responsive:true,cutout:'68%',plugins:{legend:{position:'bottom',labels:{font:{size:11,family:"'Hind',sans-serif"},boxWidth:10,padding:10}}}}
+  });
+}
+
+/* =============================================
+   FORMS — ADD DATA
+   ============================================= */
+function fillSelects(){
+  const opts=APP.projects.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')+'<option value="0">General</option>';
+  ['l-proj-sel','p-proj-sel','e-proj-sel'].forEach(id=>{ const el=document.getElementById(id); if(el) el.innerHTML=opts; });
+  const payOpts=APP.projects.map(p=>`<option value="${p.id}">${p.client} (${p.name})</option>`).join('');
+  const ps=document.getElementById('pay-sel'); if(ps) ps.innerHTML=payOpts;
+}
+
+function addProject(){
+  const name=document.getElementById('pn').value.trim();
+  const client=document.getElementById('pc').value.trim();
+  if(!name||!client){ showToast('⚠️ Project naam aur client naam daalo!'); return; }
+  const newProj={
+    id:Date.now(),name,client,
+    loc:document.getElementById('pl').value.trim()||'India',
+    pct:0,status:'ontrack',
+    deadline:document.getElementById('pe').value||'TBD',
+    budget:parseInt(document.getElementById('pb2').value)||0,
+    stage:'Foundation',
+  };
+  APP.projects.unshift(newProj);
+  ['pn','pc','pl','pb2','pcp'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  document.getElementById('ps').value=''; document.getElementById('pe').value='';
+  closeMod('m-proj');
+  renderProjects('all'); renderDashboardProjects(); updateDashboard(); fillSelects();
+  // Reset proj filter
+  document.querySelectorAll('#proj-fc .fc').forEach(c=>c.classList.remove('active'));
+  document.querySelector('#proj-fc .fc[data-f="all"]')?.classList.add('active');
+  showToast('🏗️ '+name+' project add ho gayi!');
+}
+
+function addLabour(){
+  const name=document.getElementById('ln2').value.trim();
+  const wage=parseInt(document.getElementById('lw').value)||600;
+  if(!name){ showToast('⚠️ Labour ka naam daalo!'); return; }
+  const projId=parseInt(document.getElementById('l-proj-sel').value)||0;
+  const proj=APP.projects.find(p=>p.id===projId);
+  APP.labour.unshift({id:Date.now(),name,skill:document.getElementById('lsk').value,wage,status:'pending',proj:proj?.name||'General',days:0});
+  document.getElementById('ln2').value=''; document.getElementById('lw').value='';
+  closeMod('m-lab');
+  renderLabour('','all'); renderAttendance(); updateDashboard(); fillSelects();
+  // Reset labour filter
+  document.querySelectorAll('#lab-fc .fc').forEach(c=>c.classList.remove('active'));
+  document.querySelector('#lab-fc .fc[data-lf="all"]')?.classList.add('active');
+  APP.labFilter='all';
+  showToast('✅ '+name+' add ho gaya!');
+}
+
+function saveProgress(){
+  const pct=parseInt(document.getElementById('pr-range').value);
+  const stage=document.getElementById('p-stage').value;
+  const projId=parseInt(document.getElementById('p-proj-sel').value)||0;
+  const p=APP.projects.find(x=>x.id===projId);
+  if(p){ p.pct=pct; p.stage=stage; p.status=pct>=70?'ontrack':pct>=35?'atrisk':'delayed'; }
+  document.getElementById('p-notes').value='';
+  closeMod('m-prog');
+  renderProjects('all'); renderDashboardProjects(); updateDashboard();
+  showToast('📊 Progress save ho gaya! Client SMS bheja gaya 📱');
+}
+
+function addExpense(){
+  const desc=document.getElementById('e-desc').value.trim();
+  const amt=parseInt(document.getElementById('e-amt').value)||0;
+  if(!desc){ showToast('⚠️ Description daalo!'); return; }
+  if(!amt){  showToast('⚠️ Amount daalo!'); return; }
+  const projId=parseInt(document.getElementById('e-proj-sel').value)||0;
+  const proj=APP.projects.find(p=>p.id===projId);
+  const today=new Date().toISOString().split('T')[0];
+  APP.expenses.unshift({
+    id:Date.now(), desc, amt,
+    type:document.getElementById('e-type').value,
+    cat:document.getElementById('e-cat').value,
+    proj:proj?.name||'General',
+    date:document.getElementById('e-date').value||today,
+  });
+  document.getElementById('e-desc').value=''; document.getElementById('e-amt').value='';
+  closeMod('m-exp');
+  renderExpenses('all'); calcTotals();
+  if(APP.charts.trend) drawCharts();
+  // Reset exp filter
+  document.querySelectorAll('#exp-fc .fc').forEach(c=>c.classList.remove('active'));
+  document.querySelector('#exp-fc .fc[data-ef="all"]')?.classList.add('active');
+  showToast('✅ Transaction add ho gayi!');
+}
+
+/* =============================================
+   RAZORPAY PAYMENT (Demo + Real)
+   ============================================= */
+function doPayment(){
+  const amt=parseInt(document.getElementById('pay-amt').value)||0;
+  if(amt<=0){ showToast('⚠️ Payment amount daalo!'); return; }
+  const clientSel=document.getElementById('pay-sel');
+  const clientName=clientSel?.options[clientSel?.selectedIndex]?.text||'Client';
+
+  if(CONFIG.RAZORPAY_KEY==='YOUR_RAZORPAY_KEY_ID'){
+    // Demo flow
+    showLoader('Payment processing...');
+    setTimeout(()=>{
+      hideLoader();
+      document.getElementById('pay-msg').textContent=fmtFull(amt)+' successfully received from '+clientName;
+      document.getElementById('txn-id').textContent='RZP'+Date.now();
+      document.getElementById('txn-date').textContent=new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+      document.getElementById('pay-form').style.display='none';
+      document.getElementById('pay-success').style.display='block';
+      document.getElementById('pay-back-btn').style.display='none';
+      APP.expenses.unshift({id:Date.now(),desc:'Payment – '+clientName,amt,type:'income',cat:'client',proj:'General',date:new Date().toISOString().split('T')[0]});
+      calcTotals();
+    },1500);
+    return;
+  }
+  // Real Razorpay
+  const opts={
+    key:CONFIG.RAZORPAY_KEY, amount:amt*100, currency:'INR',
+    name:'NirmaanTrack', description:'Construction Payment',
+    prefill:{contact:APP.user?.phone||''},
+    theme:{color:'#E8510A'},
+    handler(res){
+      document.getElementById('pay-msg').textContent=fmtFull(amt)+' received!';
+      document.getElementById('txn-id').textContent=res.razorpay_payment_id;
+      document.getElementById('txn-date').textContent=new Date().toLocaleDateString('en-IN');
+      document.getElementById('pay-form').style.display='none';
+      document.getElementById('pay-success').style.display='block';
+    }
+  };
+  new window.Razorpay(opts).open();
+}
+
+function resetPay(){
+  document.getElementById('pay-amt').value='';
+  document.getElementById('pay-disp').textContent='₹0';
+  document.getElementById('pay-form').style.display='block';
+  document.getElementById('pay-success').style.display='none';
+  document.getElementById('pay-back-btn').style.display='block';
+}
+function selUpi(el){ document.querySelectorAll('.upi-opt').forEach(u=>u.classList.remove('sel')); el.classList.add('sel'); }
+
+/* =============================================
+   PLAN UPGRADE
+   ============================================= */
+function upgradePlan(planKey,price,clickedEl){
+  document.querySelectorAll('.plan-row').forEach(p=>p.classList.remove('sel'));
+  if(clickedEl) clickedEl.classList.add('sel');
+  showLoader('Plan activate ho rahi hai...');
+  setTimeout(()=>{
+    hideLoader();
+    if(APP.user){ APP.user.plan=planKey; localStorage.setItem(LS_KEY,JSON.stringify(APP.user)); }
+    const pc={
+      trial:{pill:'TRIAL',pillCls:'',badge:'🎉 Free Trial Active',badgeCls:'pbb-trial'},
+      basic:{pill:'BASIC',pillCls:'',badge:'Basic Plan ✅',badgeCls:'pbb-basic'},
+      pro:{pill:'PRO',pillCls:'pro',badge:'⭐ Pro Plan Active',badgeCls:'pbb-pro'},
+      premium:{pill:'PREMIUM',pillCls:'premium',badge:'💎 Premium Active',badgeCls:'pbb-premium'},
+    }[planKey]||{pill:'TRIAL',pillCls:'',badge:'Free Trial',badgeCls:'pbb-trial'};
+    document.getElementById('plan-pill').textContent=pc.pill;
+    document.getElementById('plan-pill').className='plan-pill '+pc.pillCls;
+    const bb=document.getElementById('plan-badge-big');
+    bb.textContent=pc.badge; bb.className='plan-badge-big '+pc.badgeCls;
+    document.getElementById('trial-bar').style.display=planKey==='trial'?'flex':'none';
+    showToast('🎉 '+planKey.charAt(0).toUpperCase()+planKey.slice(1)+' Plan active ho gaya!');
+  },1500);
+}
+
+/* =============================================
+   MODAL + MISC UTILS
+   ============================================= */
+function openMod(id){ document.getElementById(id).classList.add('open') }
+function closeMod(id){ document.getElementById(id).classList.remove('open') }
+document.querySelectorAll('.mo').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('open') }));
+
+function toggleTog(el){
+  el.classList.toggle('on'); el.classList.toggle('off');
+  showToast(el.classList.contains('on')?'✅ Feature ON kar diya!':'Feature OFF kar diya');
+}
+
+function showNotifPanel(){
+  showToast('🔔 3 Notifications: Gupta Complex delay, 2 overdue payments');
+}
+
+function doLogout(){
+  localStorage.removeItem(LS_KEY);
+  APP.user=null;
+  APP.labFilter='all';
+  // Destroy charts
+  if(APP.charts.trend){ APP.charts.trend.destroy(); APP.charts.trend=null; }
+  if(APP.charts.cat){ APP.charts.cat.destroy(); APP.charts.cat=null; }
+  showScreen('screen-auth');
+  switchTab('login');
+  document.getElementById('l-email').value='';
+  document.getElementById('l-pass').value='';
+  showToast('Logout ho gaye! Dobara milenge 🙏');
+}
+
+/* =============================================
+   FILTERS SETUP
+   ============================================= */
+function setupFilters(){
+  // Projects
+  const pfc=document.getElementById('proj-fc');
+  if(pfc) pfc.querySelectorAll('.fc').forEach(fc=>fc.addEventListener('click',function(){
+    pfc.querySelectorAll('.fc').forEach(c=>c.classList.remove('active'));
+    this.classList.add('active');
+    renderProjects(this.dataset.f);
+  }));
+  // Labour
+  const lfc=document.getElementById('lab-fc');
+  if(lfc) lfc.querySelectorAll('.fc').forEach(fc=>fc.addEventListener('click',function(){
+    lfc.querySelectorAll('.fc').forEach(c=>c.classList.remove('active'));
+    this.classList.add('active');
+    APP.labFilter=this.dataset.lf;
+    renderLabour(document.getElementById('lab-search')?.value||'', APP.labFilter);
+  }));
+  // Expenses
+  const efc=document.getElementById('exp-fc');
+  if(efc) efc.querySelectorAll('.fc').forEach(fc=>fc.addEventListener('click',function(){
+    efc.querySelectorAll('.fc').forEach(c=>c.classList.remove('active'));
+    this.classList.add('active');
+    renderExpenses(this.dataset.ef);
+  }));
+}
+
+/* =============================================
+   FIX: catInfo.other has template literal issue — define as function
+   ============================================= */
+// Override other category to fix the CSS var reference issue in plain JS object
+catInfo.other = {icon:'📦',label:'Other',bg:'#F0F2F5',col:'#6B7280'};
+
+/* =============================================
+   AUTO SESSION + BOOT
+   ============================================= */
+(function init(){
+  const saved=localStorage.getItem(LS_KEY);
+  if(saved){
+    try{
+      const u=JSON.parse(saved);
+      if(u&&u.name&&u.email){ APP.user=u; launchApp(); return; }
+    } catch(e){ localStorage.removeItem(LS_KEY); }
+  }
+  showScreen('screen-auth');
+})();
+</script>
+</body>
+</html>
